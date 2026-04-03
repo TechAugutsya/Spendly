@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Wallet body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,38c-2.2,0 -4,1.8 -4,4v24c0,2.2 1.8,4 4,4h48c2.2,0 4,-1.8 4,-4V42c0,-2.2 -1.8,-4 -4,-4H30zM74,58c-2.2,0 -4,-1.8 -4,-4s1.8,-4 4,-4s4,1.8 4,4S76.2,58 74,58z" />
+    <!-- Dollar sign or stylized element inside safe zone -->
+    <path
+        android:fillColor="#00A389"
+        android:pathData="M54,46c-1.1,0 -2,0.9 -2,2v1c-2.2,0.4 -4,2.3 -4,4.5s1.8,4.1 4,4.5v3c-1.1,0 -2,-0.9 -2,-2h-2c0,2.2 1.8,4 4,4v1h2v-1c2.2,-0.4 4,-2.3 4,-4.5s-1.8,-4.1 -4,-4.5v-3c1.1,0 2,0.9 2,2h2c0,-2.2 -1.8,-4 -4,-4v-1h-2zM52,53c0,-1.1 0.9,-2 2,-2v4c-1.1,-0.2 -2,-0.9 -2,-2zM56,59c0,1.1 -0.9,2 -2,2v-4c1.1,0.2 2,0.9 2,2z" />
+</vector>
