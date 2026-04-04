@@ -10,7 +10,8 @@ data class TransactionEntity(
     val id: Long = 0,
     val title: String,
     val amount: Double,
-    val date: Long, // Timestamp
+    val date: Long,
+    val previousDate: Long? = null,
     val categoryId: Long,
     val type: TransactionType,
     val importance: TransactionImportance = TransactionImportance.UNSPECIFIED,
@@ -21,7 +22,7 @@ enum class TransactionImportance {
     UNSPECIFIED,
     NEED,
     WANT,
-    GOAL // Like savings, etc.
+    GOAL
 }
 
 enum class TransactionType {

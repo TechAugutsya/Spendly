@@ -7,11 +7,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,17 +21,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.spendly.data.local.entity.TransactionEntity
 import com.example.spendly.domain.finance.WeeklySpendPoint
 import com.example.spendly.domain.finance.formatCurrency
 import com.example.spendly.ui.component.BottomContentSpacing
-import com.example.spendly.ui.component.EmptyStateCard
+import com.example.spendly.ui.component.ErrorStateCard
 import com.example.spendly.ui.component.GlassCard
-import com.example.spendly.ui.component.PremiumDialog
+import com.example.spendly.ui.component.LoadingStateCard
 import com.example.spendly.ui.component.ScreenHorizontalPadding
 import com.example.spendly.ui.component.ScreenTopSpacing
-import com.example.spendly.ui.component.SwipeToDismissItem
-import com.example.spendly.ui.component.AdvancedTransactionRow
 import com.example.spendly.ui.component.screenCardBorderColor
 import com.example.spendly.ui.component.screenMutedTextColor
 import com.example.spendly.ui.theme.*
@@ -40,12 +38,10 @@ import com.example.spendly.ui.viewmodel.DashboardViewModel
 fun DashboardScreen(
     viewModel: DashboardViewModel,
     contentPadding: PaddingValues,
-    onTransactionClick: (Long) -> Unit,
     onEditGoalClick: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var transactionToDelete by remember { mutableStateOf<TransactionEntity?>(null) }
-    
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -75,77 +71,51 @@ fun DashboardScreen(
             }
         }
 
-        // Savings Goal Progress
-        item {
-            SavingsProgressCard(
-                goalTitle = uiState.goalTitle,
-                currentAmount = uiState.goalCurrentAmount,
-                targetAmount = uiState.goalTargetAmount,
-                onEditGoalClick = onEditGoalClick,
-                currencyCode = uiState.currencyCode
-            )
-        }
-
-        // Summary: Balance, Income, Expense
-        item {
-            OverviewCard(
-                totalBalance = uiState.totalBalance,
-                totalIncome = uiState.totalIncome,
-                totalExpense = uiState.totalExpense,
-                currencyCode = uiState.currencyCode
-            )
-        }
-
-        // Visual: Weekly Trend
-        item {
-            WeeklyTrendCard(points = uiState.weeklySpending)
-        }
-
-        // Recent Timeline
-        item {
-            Text(
-                "Recent activity", 
-                style = MaterialTheme.typography.titleMedium, 
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
-        }
-
-        if (uiState.recentTransactions.isEmpty()) {
-            item {
-                EmptyStateCard(
-                    title = "A blank canvas",
-                    subtitle = "Financial wisdom starts with the first entry."
-                )
+        when {
+            uiState.isLoading -> {
+                item {
+                    LoadingStateCard(
+                        title = "Loading dashboard",
+                        subtitle = "Preparing your balance, goal progress, and weekly trend."
+                    )
+                }
             }
-        } else {
-            items(uiState.recentTransactions, key = { it.transaction.id }) { transaction ->
-                SwipeToDismissItem(
-                    onDismiss = { transactionToDelete = transaction.transaction },
-                    content = {
-                        AdvancedTransactionRow(
-                            transactionWithCategory = transaction,
-                            onClick = { onTransactionClick(transaction.transaction.id) },
-                            currencyCode = uiState.currencyCode
-                        )
-                    }
-                )
+
+            uiState.errorMessage != null -> {
+                item {
+                    ErrorStateCard(
+                        title = "Dashboard unavailable",
+                        subtitle = uiState.errorMessage ?: "We couldn't load the dashboard.",
+                        onAction = viewModel::retry
+                    )
+                }
+            }
+
+            else -> {
+                item {
+                    SavingsProgressCard(
+                        goalTitle = uiState.goalTitle,
+                        currentAmount = uiState.goalCurrentAmount,
+                        targetAmount = uiState.goalTargetAmount,
+                        onEditGoalClick = onEditGoalClick,
+                        currencyCode = uiState.currencyCode
+                    )
+                }
+
+                item {
+                    OverviewCard(
+                        totalBalance = uiState.totalBalance,
+                        totalIncome = uiState.totalIncome,
+                        totalExpense = uiState.totalExpense,
+                        currencyCode = uiState.currencyCode
+                    )
+                }
+
+                item {
+                    WeeklyTrendCard(points = uiState.weeklySpending)
+                }
             }
         }
-    }
-
-    if (transactionToDelete != null) {
-        PremiumDialog(
-            onDismissRequest = { transactionToDelete = null },
-            onConfirm = {
-                transactionToDelete?.let(viewModel::deleteTransaction)
-                transactionToDelete = null
-            },
-            title = "Delete Entry?",
-            text = "This action cannot be undone. Do you want to remove this record from your dashboard activity?",
-            isDestructive = true,
-            confirmLabel = "Delete"
-        )
     }
 }
 
@@ -198,9 +168,18 @@ private fun SummaryPill(label: String, value: String, color: Color, modifier: Mo
 private fun WeeklyTrendCard(points: List<WeeklySpendPoint>) {
     GlassCard {
         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            Text("Weekly Trajectory", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Weekly Trend", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    "A simple view of the last 7 days of spending.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = screenMutedTextColor()
+                )
+            }
             Row(
-                modifier = Modifier.fillMaxWidth().height(120.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
@@ -234,6 +213,19 @@ private fun SavingsProgressCard(
     currencyCode: String
 ) {
     val progress = if (targetAmount > 0.0) (currentAmount / targetAmount).coerceIn(0.0, 1.0).toFloat() else 0f
+    val remainingAmount = (targetAmount - currentAmount).coerceAtLeast(0.0)
+    val progressLabel = when {
+        targetAmount <= 0.0 -> "Set goal"
+        progress >= 1f -> "Goal reached"
+        currentAmount <= 0.0 -> "Goal set"
+        else -> "${(progress * 100).toInt()}%"
+    }
+    val summaryText = when {
+        targetAmount <= 0.0 -> "Set a monthly savings target to start tracking progress."
+        progress >= 1f -> "Great work. You've already reached your monthly savings goal."
+        currentAmount <= 0.0 -> "Your target is saved. Progress starts when this month's savings become positive."
+        else -> "You're ${formatCurrency(remainingAmount, currencyCode)} away from your monthly savings goal."
+    }
     
     Card(
         shape = RoundedCornerShape(28.dp),
@@ -242,10 +234,24 @@ private fun SavingsProgressCard(
         modifier = Modifier.clickable { onEditGoalClick() }
     ) {
         Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text(goalTitle.uppercase(), style = MaterialTheme.typography.labelSmall, color = AuroraPurple, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Box(modifier = Modifier.background(AuroraPurple.copy(alpha = 0.1f), CircleShape).padding(horizontal = 12.dp, vertical = 4.dp)) {
-                    Text("${(progress * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = AuroraPurple, fontWeight = FontWeight.Bold)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    goalTitle.uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = AuroraPurple,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp
+                )
+                Box(
+                    modifier = Modifier
+                        .background(AuroraPurple.copy(alpha = 0.1f), CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                    Text(progressLabel, style = MaterialTheme.typography.labelSmall, color = AuroraPurple, fontWeight = FontWeight.Bold)
                 }
             }
             LinearProgressIndicator(
@@ -254,11 +260,57 @@ private fun SavingsProgressCard(
                 color = AuroraPurple,
                 trackColor = AuroraSurface
             )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                GoalMetricPill(
+                    label = "Target",
+                    value = if (targetAmount > 0.0) formatCurrency(targetAmount, currencyCode) else "Not set",
+                    modifier = Modifier.weight(1f)
+                )
+                GoalMetricPill(
+                    label = "Saved",
+                    value = formatCurrency(currentAmount, currencyCode),
+                    modifier = Modifier.weight(1f)
+                )
+                GoalMetricPill(
+                    label = "Remaining",
+                    value = if (targetAmount > 0.0) formatCurrency(remainingAmount, currencyCode) else "Not set",
+                    modifier = Modifier.weight(1f)
+                )
+            }
             Text(
-                "Saved ${formatCurrency(currentAmount, currencyCode)} of ${formatCurrency(targetAmount, currencyCode)} this month",
+                summaryText,
                 style = MaterialTheme.typography.bodySmall,
                 color = screenMutedTextColor()
             )
         }
+    }
+}
+
+@Composable
+private fun GoalMetricPill(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .background(AuroraSurfaceLighter.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = screenMutedTextColor()
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }

@@ -3,6 +3,7 @@ package com.example.spendly.ui.screen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -76,7 +77,7 @@ fun AddTransactionScreen(
             CenterAlignedTopAppBar(
                 title = { 
                     Text(
-                        if (uiState.isEditMode) "Review Record" else "New Entry", 
+                        if (uiState.isEditMode) "Edit Transaction" else "Add Transaction",
                         fontWeight = FontWeight.Black,
                         letterSpacing = 0.5.sp
                     ) 
@@ -129,11 +130,16 @@ fun AddTransactionScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "ENTRY VOLUME (${uiState.currencyCode})",
+                            text = "AMOUNT (${uiState.currencyCode})",
                             style = MaterialTheme.typography.labelSmall,
                             color = AuroraCyan,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 2.sp
+                        )
+                        Text(
+                            text = "Enter the amount for this transaction",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = screenMutedTextColor()
                         )
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
                             if (uiState.amount.isEmpty()) {
@@ -169,7 +175,7 @@ fun AddTransactionScreen(
             item {
                 GlassCard {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text("Entry type", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Type", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                             TransactionType.entries.forEachIndexed { index, type ->
                                 SegmentedButton(
@@ -194,7 +200,12 @@ fun AddTransactionScreen(
             item {
                 GlassCard {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text("Importance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Spending intent", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Optional: mark whether this was a need or a want.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = screenMutedTextColor()
+                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -236,11 +247,11 @@ fun AddTransactionScreen(
             item {
                 GlassCard {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text("Title", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Description", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         OutlinedTextField(
                             value = uiState.title,
                             onValueChange = viewModel::onTitleChange,
-                            placeholder = { Text("What did you buy?", color = screenMutedTextColor()) },
+                            placeholder = { Text("What was this transaction for?", color = screenMutedTextColor()) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(20.dp),
                             singleLine = true,
@@ -300,30 +311,60 @@ fun AddTransactionScreen(
             item {
                 GlassCard {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text("Date", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (uiState.isEditMode) "Tap below to update the transaction date. We'll show the previous and edited dates when they differ."
+                            else "Tap the field below to choose a transaction date.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = screenMutedTextColor()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) { showDatePicker = true }
+                        ) {
                         OutlinedTextField(
                             value = formatShortDate(uiState.date),
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("Date") },
-                            trailingIcon = {
-                                Icon(Icons.Filled.CalendarToday, contentDescription = null, tint = AuroraCyan)
-                            },
-                            shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { showDatePicker = true },
-                            colors = editorFieldColors()
-                        )
-                        OutlinedTextField(
-                            value = uiState.note,
-                            onValueChange = viewModel::onNoteChange,
-                            label = { Text("Note") },
-                            placeholder = { Text("Optional", color = screenMutedTextColor()) },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            singleLine = true,
-                            colors = editorFieldColors()
-                        )
+                            enabled = false,
+                                label = { Text("Transaction date") },
+                                placeholder = { Text("Select a date") },
+                                trailingIcon = {
+                                    Icon(Icons.Filled.CalendarToday, contentDescription = null, tint = AuroraCyan)
+                                },
+                                shape = RoundedCornerShape(20.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = editorFieldColors()
+                            )
+                        }
+                        val originalDate = uiState.originalDate
+                        val savedDate = uiState.savedDate
+                        if (uiState.isEditMode && savedDate != null) {
+                            val dateChanged = savedDate != uiState.date
+                            val leftLabel = if (originalDate != null) "Previous" else "Saved"
+                            val leftValue = formatShortDate(originalDate ?: savedDate)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                DateStatePill(
+                                    label = leftLabel,
+                                    value = leftValue,
+                                    accentColor = if (originalDate != null) screenMutedTextColor() else AuroraCyan,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                DateStatePill(
+                                    label = if (dateChanged) "Edited" else "Current",
+                                    value = formatShortDate(uiState.date),
+                                    accentColor = if (dateChanged) AuroraGreen else AuroraCyan,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -340,7 +381,7 @@ fun AddTransactionScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = AuroraIndigo)
                 ) {
                     Text(
-                        text = if (uiState.isEditMode) "Save Changes" else "Create Record",
+                        text = if (uiState.isEditMode) "Save Transaction" else "Add Transaction",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -398,7 +439,41 @@ private fun editorFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedBorderColor = screenCardBorderColor(),
     focusedTextColor = MaterialTheme.colorScheme.onSurface,
     unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+    disabledTextColor = MaterialTheme.colorScheme.onSurface,
+    disabledBorderColor = screenCardBorderColor(),
+    disabledLabelColor = screenMutedTextColor(),
+    disabledTrailingIconColor = AuroraCyan,
     focusedLabelColor = AuroraCyan,
     unfocusedLabelColor = screenMutedTextColor(),
     cursorColor = AuroraCyan
 )
+
+@Composable
+private fun DateStatePill(
+    label: String,
+    value: String,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .border(1.dp, accentColor.copy(alpha = 0.25f), RoundedCornerShape(18.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = accentColor,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}

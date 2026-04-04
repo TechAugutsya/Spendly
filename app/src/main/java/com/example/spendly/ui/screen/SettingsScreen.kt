@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -60,39 +59,7 @@ fun SettingsScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Preferences", style = MaterialTheme.typography.labelMedium, color = AuroraCyan, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("Account & Setup", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
-            }
-        }
-
-        item {
-            SettingsCard(
-                title = "Journal Profile",
-                subtitle = "Personalize your experience and set financial guardrails."
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    OutlinedTextField(
-                        value = uiState.userName,
-                        onValueChange = viewModel::setUserName,
-                        label = { Text("Display Name") },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AuroraCyan, unfocusedBorderColor = screenCardBorderColor())
-                    )
-                    OutlinedTextField(
-                        value = uiState.monthlyBudget.toString(),
-                        onValueChange = { val value = it.toDoubleOrNull() ?: 0.0; viewModel.setMonthlyBudget(value) },
-                        label = { Text("Monthly Budget Guide (${uiState.currencyCode})") },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AuroraCyan, unfocusedBorderColor = screenCardBorderColor())
-                    )
-                    Text(
-                        "Use this as your personal monthly spending guide while reviewing your trends and habits.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = screenMutedTextColor()
-                    )
-                }
+                Text("App Settings", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -241,26 +208,6 @@ fun SettingsScreen(
             }
         }
 
-        item {
-            Card(
-                shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)),
-                border = androidx.compose.foundation.BorderStroke(1.dp, screenCardBorderColor())
-            ) {
-                Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Rounded.Security, contentDescription = null, tint = AuroraCyan, modifier = Modifier.size(20.dp))
-                        Text("Privacy & Offline-First", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    }
-                    Text(
-                        "Spendly is built with a strictly local-first approach using SQLite and Room. Your data never leaves your device, and all analytics run on-device for maximum privacy.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = screenMutedTextColor(),
-                        lineHeight = 22.sp
-                    )
-                }
-            }
-        }
     }
 
     if (showReminderTimePicker) {

@@ -4,10 +4,10 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.core.stringPreferencesKey
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -21,9 +21,7 @@ data class UserPreferences(
     val remindersEnabled: Boolean = false,
     val reminderHour: Int = 20,
     val reminderMinute: Int = 0,
-    val currencyCode: String = "INR",
-    val userName: String = "Elite User",
-    val monthlyBudget: Double = 50000.0
+    val currencyCode: String = "INR"
 )
 
 enum class ThemeMode {
@@ -42,8 +40,6 @@ class UserPreferencesRepository @Inject constructor(
         val ReminderHour = intPreferencesKey("reminder_hour")
         val ReminderMinute = intPreferencesKey("reminder_minute")
         val CurrencyCode = stringPreferencesKey("currency_code")
-        val UserName = stringPreferencesKey("user_name")
-        val MonthlyBudget = doublePreferencesKey("monthly_budget")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -54,9 +50,7 @@ class UserPreferencesRepository @Inject constructor(
             remindersEnabled = prefs[Keys.RemindersEnabled] ?: false,
             reminderHour = prefs[Keys.ReminderHour] ?: 20,
             reminderMinute = prefs[Keys.ReminderMinute] ?: 0,
-            currencyCode = prefs[Keys.CurrencyCode] ?: "INR",
-            userName = prefs[Keys.UserName] ?: "Elite User",
-            monthlyBudget = prefs[Keys.MonthlyBudget] ?: 50000.0
+            currencyCode = prefs[Keys.CurrencyCode] ?: "INR"
         )
     }
 
@@ -77,13 +71,5 @@ class UserPreferencesRepository @Inject constructor(
 
     suspend fun setCurrencyCode(currencyCode: String) {
         context.dataStore.edit { it[Keys.CurrencyCode] = currencyCode }
-    }
-
-    suspend fun setUserName(userName: String) {
-        context.dataStore.edit { it[Keys.UserName] = userName }
-    }
-
-    suspend fun setMonthlyBudget(monthlyBudget: Double) {
-        context.dataStore.edit { it[Keys.MonthlyBudget] = monthlyBudget }
     }
 }

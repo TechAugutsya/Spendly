@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
@@ -60,15 +61,24 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_OPEN_EDITOR = "open_transaction_editor"
+    }
+
+    private val settingsViewModel: SettingsViewModel by viewModels()
+
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { }
+    ) { granted ->
+        if (granted) {
+            settingsViewModel.setRemindersEnabled(true)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val settingsViewModel: SettingsViewModel = hiltViewModel()
             val settings by settingsViewModel.uiState.collectAsState()
             val isDark = when (settings.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -89,6 +99,7 @@ class MainActivity : ComponentActivity() {
                         SpendlyAppNavHost(
                             currencyCode = settings.currencyCode,
                             isDark = isDark,
+                            openEditorOnLaunch = intent?.getBooleanExtra(EXTRA_OPEN_EDITOR, false) == true,
                             onRequestNotificationPermission = {
                                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                             }
@@ -150,7 +161,7 @@ fun SplashScreen(isDark: Boolean, onFinish: () -> Unit) {
                 letterSpacing = 2.sp
             )
             Text(
-                "Meticulous Financial Insights", 
+                "Master Your Money, Effortlessly",
                 style = MaterialTheme.typography.labelLarge, 
                 color = AuroraCyan,
                 fontWeight = FontWeight.Bold,
@@ -179,6 +190,7 @@ private data class BottomDestination(val route: String, val label: String, val i
 fun SpendlyAppNavHost(
     currencyCode: String,
     isDark: Boolean,
+    openEditorOnLaunch: Boolean,
     onRequestNotificationPermission: () -> Unit
 ) {
     val navController = rememberNavController()
@@ -194,6 +206,14 @@ fun SpendlyAppNavHost(
         currentDestination?.hierarchy?.any { it.route == destination.route } == true
     }
     var showGoalDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(openEditorOnLaunch) {
+        if (openEditorOnLaunch) {
+            navController.navigate(Routes.editorRoute()) {
+                launchSingleTop = true
+            }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         AppBackdrop(isDark)
@@ -255,11 +275,11 @@ fun SpendlyAppNavHost(
                     DashboardScreen(
                         viewModel = viewModel,
                         contentPadding = innerPadding,
-                        onTransactionClick = { navController.navigate(Routes.editorRoute(it)) },
                         onEditGoalClick = { showGoalDialog = true }
                     )
                     if (showGoalDialog) {
                         GoalDialog(
+                            initialTargetAmount = viewModel.uiState.collectAsState().value.goalTargetAmount,
                             currencyCode = currencyCode,
                             isDark = isDark,
                             onDismiss = { showGoalDialog = false },
@@ -330,7 +350,7 @@ private fun AppBackdrop(isDark: Boolean) {
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color(0xFFF8FAFC), Color(0xFFEEF4FF)),
+                        colors = listOf(Color(0xFFE8EEF5), Color(0xFFD7E3EE), Color(0xFFEFE4D7)),
                         startY = 0f,
                         endY = 1200f
                     )
@@ -341,15 +361,28 @@ private fun AppBackdrop(isDark: Boolean) {
 
 @Composable
 private fun GoalDialog(
+    initialTargetAmount: Double,
     currencyCode: String,
     isDark: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (Double) -> Unit
 ) {
-    var input by remember { mutableStateOf("") }
+    var input by remember(initialTargetAmount, currencyCode) {
+        mutableStateOf(
+            if (initialTargetAmount > 0.0) {
+                val displayAmount = com.example.spendly.domain.finance.convertFromBaseCurrency(
+                    initialTargetAmount,
+                    currencyCode
+                )
+                if (displayAmount % 1.0 == 0.0) displayAmount.toInt().toString() else "%.2f".format(displayAmount)
+            } else {
+                ""
+            }
+        )
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = if (isDark) AuroraSurfaceLighter else Color.White,
+        containerColor = if (isDark) AuroraSurfaceLighter else SurfaceLight,
         title = { Text("Savings Goal", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) },
         text = {
             OutlinedTextField(
@@ -375,7 +408,7 @@ private fun GoalDialog(
                 },
                 enabled = input.toDoubleOrNull() != null
             ) {
-                Text("Confirm", color = if (isDark) AuroraCyan else PrimaryLight, fontWeight = FontWeight.Bold)
+                Text("Save Goal", color = if (isDark) AuroraCyan else PrimaryLight, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

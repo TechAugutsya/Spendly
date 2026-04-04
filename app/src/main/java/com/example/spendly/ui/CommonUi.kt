@@ -195,6 +195,51 @@ fun EmptyStateCard(
 }
 
 @Composable
+fun LoadingStateCard(
+    title: String = "Loading",
+    subtitle: String = "Fetching the latest data for this screen."
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        CircularProgressIndicator(color = AuroraCyan)
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = screenMutedTextColor(),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 32.dp)
+        )
+    }
+}
+
+@Composable
+fun ErrorStateCard(
+    title: String = "Something went wrong",
+    subtitle: String,
+    actionLabel: String = "Try Again",
+    onAction: () -> Unit
+) {
+    EmptyStateCard(
+        title = title,
+        subtitle = subtitle,
+        icon = Icons.Rounded.ErrorOutline,
+        actionLabel = actionLabel,
+        onAction = onAction
+    )
+}
+
+@Composable
 fun PremiumDialog(
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,

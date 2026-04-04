@@ -20,7 +20,9 @@ import com.example.spendly.domain.finance.TransactionListFilter
 import com.example.spendly.ui.component.AdvancedTransactionRow
 import com.example.spendly.ui.component.BottomContentSpacing
 import com.example.spendly.ui.component.EmptyStateCard
+import com.example.spendly.ui.component.ErrorStateCard
 import com.example.spendly.ui.component.GlassCard
+import com.example.spendly.ui.component.LoadingStateCard
 import com.example.spendly.ui.component.PremiumDialog
 import com.example.spendly.ui.component.ScreenHorizontalPadding
 import com.example.spendly.ui.component.ScreenTopSpacing
@@ -55,13 +57,13 @@ fun TransactionsScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    "Track",
+                    "Transaction History",
                     style = MaterialTheme.typography.displaySmall,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    "Manage, search, and update your transactions",
+                    "Add, search, filter, edit, and delete your financial entries.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = screenMutedTextColor()
                 )
@@ -75,7 +77,8 @@ fun TransactionsScreen(
                         value = uiState.query,
                         onValueChange = viewModel::onQueryChange,
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Search title, category, or note...", color = screenMutedTextColor()) },
+                        label = { Text("Search transactions") },
+                        placeholder = { Text("Search title or category...", color = screenMutedTextColor()) },
                         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = AuroraCyan) },
                         trailingIcon = {
                             if (uiState.query.isNotEmpty()) {
@@ -117,6 +120,11 @@ fun TransactionsScreen(
                             )
                         }
                     }
+                    Text(
+                        "Filter by all entries, income, or expenses.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = screenMutedTextColor()
+                    )
                 }
             }
         }
@@ -140,16 +148,31 @@ fun TransactionsScreen(
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null, tint = Color.White)
                     }
-                    Text("Add new transaction", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Add transaction", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
 
-        if (uiState.transactions.isEmpty()) {
+        if (uiState.isLoading) {
+            item {
+                LoadingStateCard(
+                    title = "Loading transactions",
+                    subtitle = "Fetching your latest entries and filters."
+                )
+            }
+        } else if (uiState.errorMessage != null) {
+            item {
+                ErrorStateCard(
+                    title = "Transactions unavailable",
+                    subtitle = uiState.errorMessage ?: "We couldn't load your transactions.",
+                    onAction = viewModel::retry
+                )
+            }
+        } else if (uiState.transactions.isEmpty()) {
             item {
                 EmptyStateCard(
-                    title = if (uiState.query.isEmpty()) "A blank canvas" else "No matches found",
-                    subtitle = if (uiState.query.isEmpty()) "Financial wisdom starts with the first entry" else "Try adjusting your filters or search keywords",
+                    title = if (uiState.query.isEmpty()) "No transactions yet" else "No matches found",
+                    subtitle = if (uiState.query.isEmpty()) "Add your first income or expense entry to start tracking." else "Try adjusting your filters or search keywords.",
                     icon = if (uiState.query.isEmpty()) Icons.Rounded.AutoAwesome else Icons.Rounded.SearchOff,
                     actionLabel = if (uiState.query.isNotEmpty()) "Reset Search" else null,
                     onAction = { viewModel.onQueryChange(""); viewModel.onFilterChange(TransactionListFilter.ALL) }

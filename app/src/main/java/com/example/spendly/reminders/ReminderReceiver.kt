@@ -11,6 +11,12 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.spendly.MainActivity
 import com.example.spendly.R
+import com.example.spendly.data.preferences.UserPreferencesRepository
+import com.example.spendly.ui.theme.AuroraCyan
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
@@ -21,17 +27,44 @@ class ReminderReceiver : BroadcastReceiver() {
             Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val addTransactionIntent = PendingIntent.getActivity(
+            context,
+            2002,
+            Intent(context, MainActivity::class.java).apply {
+                putExtra(MainActivity.EXTRA_OPEN_EDITOR, true)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Log today's money moves")
-            .setContentText("A quick 30-second check-in keeps your dashboard accurate.")
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentTitle("Your daily money check-in is ready")
+            .setContentText("Capture today's spending, keep your streak alive, and refresh Spendly's insights.")
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText("Take 30 seconds to log today's spending, protect your no-spend streak, and keep your dashboard perfectly up to date.")
+                    .setBigContentTitle("Your daily money check-in is ready")
+                    .setSummaryText("Spendly reminder")
+            )
+            .setSubText("Spendly reminder")
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setColor(AuroraCyan.value.toInt())
             .setContentIntent(openAppIntent)
+            .addAction(0, "Add now", addTransactionIntent)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .build()
 
         NotificationManagerCompat.from(context).notify(7001, notification)
+
+        val appContext = context.applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            val prefs = UserPreferencesRepository(appContext).preferences.first()
+            if (prefs.remindersEnabled) {
+                ReminderScheduler(appContext).scheduleDailyReminder(prefs.reminderHour, prefs.reminderMinute)
+            }
+        }
     }
 
     companion object {

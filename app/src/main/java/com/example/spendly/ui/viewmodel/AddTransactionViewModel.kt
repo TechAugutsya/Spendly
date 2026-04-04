@@ -26,10 +26,11 @@ data class AddTransactionUiState(
     val title: String = "",
     val amount: String = "",
     val date: Long = System.currentTimeMillis(),
+    val originalDate: Long? = null,
+    val savedDate: Long? = null,
     val categoryId: Long? = null,
     val type: TransactionType = TransactionType.EXPENSE,
     val importance: com.example.spendly.data.local.entity.TransactionImportance = com.example.spendly.data.local.entity.TransactionImportance.UNSPECIFIED,
-    val note: String = "",
     val isEditMode: Boolean = false,
     val isLoading: Boolean = false,
     val isSaved: Boolean = false,
@@ -81,10 +82,11 @@ class AddTransactionViewModel @Inject constructor(
                         title = transaction.title,
                         amount = formatEditableAmount(transaction.amount, _uiState.value.currencyCode),
                         date = transaction.date,
+                        originalDate = transaction.previousDate,
+                        savedDate = transaction.date,
                         categoryId = transaction.categoryId,
                         type = transaction.type,
                         importance = transaction.importance,
-                        note = transaction.note.orEmpty(),
                         isEditMode = true,
                         isLoading = false
                     )
@@ -124,10 +126,6 @@ class AddTransactionViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(importance = importance)
     }
 
-    fun onNoteChange(note: String) {
-        _uiState.value = _uiState.value.copy(note = note)
-    }
-
     fun saveTransaction() {
         val currentState = _uiState.value
         val amountValue = currentState.amount.toDoubleOrNull()
@@ -144,15 +142,22 @@ class AddTransactionViewModel @Inject constructor(
 
         viewModelScope.launch {
             val baseAmount = convertToBaseCurrency(amountValue, currentState.currencyCode)
+            val existingTransaction = if (currentState.transactionId != null) {
+                transactionRepository.getTransactionById(currentState.transactionId)
+            } else {
+                null
+            }
             val transaction = TransactionEntity(
                 id = currentState.transactionId ?: 0L,
                 title = currentState.title.ifBlank { "Untitled" },
                 amount = baseAmount,
                 date = currentState.date,
+                previousDate = existingTransaction?.let { existing ->
+                    if (existing.date != currentState.date) existing.date else existing.previousDate
+                },
                 categoryId = categoryIdValue,
                 type = currentState.type,
-                importance = currentState.importance,
-                note = currentState.note.ifBlank { null }
+                importance = currentState.importance
             )
             if (currentState.isEditMode) {
                 transactionRepository.updateTransaction(transaction)

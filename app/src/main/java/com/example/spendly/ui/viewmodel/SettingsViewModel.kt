@@ -73,21 +73,9 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun setUserName(userName: String) {
-        viewModelScope.launch {
-            preferencesRepository.setUserName(userName)
-        }
-    }
-
-    fun setMonthlyBudget(monthlyBudget: Double) {
-        viewModelScope.launch {
-            preferencesRepository.setMonthlyBudget(monthlyBudget)
-        }
-    }
-
     suspend fun exportDataToCsv(): CsvExportResult {
         val transactions = transactionRepository.getAllTransactionsWithCategory().first()
-        val header = "Date,Title,Amount,Type,Category,Note,Importance\n"
+        val header = "Date,Title,Amount,Type,Category,Importance\n"
         val body = transactions.joinToString("\n") { t ->
             val date = formatLongDate(t.transaction.date)
             listOf(
@@ -96,7 +84,6 @@ class SettingsViewModel @Inject constructor(
                 t.transaction.amount.toString(),
                 t.transaction.type.name,
                 t.category?.name.orEmpty(),
-                t.transaction.note.orEmpty(),
                 t.transaction.importance.name
             ).joinToString(",") { csvEscape(it) }
         }

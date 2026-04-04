@@ -99,6 +99,22 @@ fun formatCurrency(amountInBase: Double, currencyCode: String = BASE_CURRENCY_CO
     return formatter.format(convertFromBaseCurrency(amountInBase, currencyCode))
 }
 
+fun formatCurrencyOneDecimal(amountInBase: Double, currencyCode: String = BASE_CURRENCY_CODE): String {
+    val formatter = NumberFormat.getCurrencyInstance(Locale.getDefault())
+    formatter.currency = java.util.Currency.getInstance(currencyCode)
+    formatter.minimumFractionDigits = 1
+    formatter.maximumFractionDigits = 1
+    return formatter.format(convertFromBaseCurrency(amountInBase, currencyCode))
+}
+
+fun formatCurrencyTwoDecimal(amountInBase: Double, currencyCode: String = BASE_CURRENCY_CODE): String {
+    val formatter = NumberFormat.getCurrencyInstance(Locale.getDefault())
+    formatter.currency = java.util.Currency.getInstance(currencyCode)
+    formatter.minimumFractionDigits = 2
+    formatter.maximumFractionDigits = 2
+    return formatter.format(convertFromBaseCurrency(amountInBase, currencyCode))
+}
+
 fun formatEditableAmount(amountInBase: Double, currencyCode: String): String {
     val converted = convertFromBaseCurrency(amountInBase, currencyCode)
     return if (converted % 1.0 == 0.0) converted.toInt().toString() else "%.2f".format(Locale.US, converted)
@@ -260,7 +276,7 @@ fun List<TransactionWithCategory>.spendingEfficiency(): Float {
     val breakdown = importanceBreakdown()
     val needs = breakdown[com.example.spendly.data.local.entity.TransactionImportance.NEED] ?: 0f
     val wants = breakdown[com.example.spendly.data.local.entity.TransactionImportance.WANT] ?: 0f
-    if (needs + wants == 0f) return 1f // Pure savings or goals
+    if (needs + wants == 0f) return 1f
     return needs / (needs + wants)
 }
 

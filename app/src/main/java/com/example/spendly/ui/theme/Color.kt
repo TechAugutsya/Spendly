@@ -17,29 +17,36 @@ val TextPrimary = Color(0xFFF9FAFB)
 val TextSecondary = Color(0xFF9CA3AF)
 val TextMuted = Color(0xFF6B7280)
 
-// Morning Aurora Palette - Premium Light
-val LightPrimary = Color(0xFF0F172A)    // Deep Indigo
-val LightSecondary = AuroraIndigo
-val LightBackground = Color(0xFFF8FAFC)
-val LightSurface = Color(0xFFFFFFFF)
-val LightOutline = Color(0xFFE2E8F0)
+// Ledger Dusk Palette - Premium Light
+val LightPrimary = Color(0xFF1E4ED8)
+val LightSecondary = Color(0xFF0F766E)
+val LightBackground = Color(0xFFE7EDF4)
+val LightSurface = Color(0xFFF3EEE6)
+val LightOutline = Color(0xFFBAC7D6)
 
-val PrimaryLight = Color(0xFF4F46E5)      // Indigo 600
+val PrimaryLight = Color(0xFF1E4ED8)
 val OnPrimaryLight = Color(0xFFFFFFFF)
-val PrimaryContainerLight = Color(0xFFEEF2FF)
-val OnPrimaryContainerLight = Color(0xFF312E81)
+val PrimaryContainerLight = Color(0xFFD1DEFF)
+val OnPrimaryContainerLight = Color(0xFF132C63)
 
-val SecondaryLight = Color(0xFF0EA5E9)    // Sky 500
+val SecondaryLight = Color(0xFF0F766E)
 val OnSecondaryLight = Color(0xFFFFFFFF)
-val SecondaryContainerLight = Color(0xFFE0F2FE)
-val OnSecondaryContainerLight = Color(0xFF075985)
+val SecondaryContainerLight = Color(0xFFCFE8E2)
+val OnSecondaryContainerLight = Color(0xFF123B38)
 
-val BackgroundLight = Color(0xFFF9FAFB)
-val OnBackgroundLight = Color(0xFF030712)
-val SurfaceLight = Color(0xFFFFFFFF)
-val OnSurfaceLight = Color(0xFF030712)
+val TertiaryLight = Color(0xFFB45309)
+val OnTertiaryLight = Color(0xFFFFFFFF)
+val TertiaryContainerLight = Color(0xFFF2D8BF)
+val OnTertiaryContainerLight = Color(0xFF7C2D12)
 
-val OutlineLight = Color(0xFFD1D5DB)
+val BackgroundLight = Color(0xFFE7EDF4)
+val OnBackgroundLight = Color(0xFF17304F)
+val SurfaceLight = Color(0xFFF3EEE6)
+val OnSurfaceLight = Color(0xFF1E2F46)
+val SurfaceVariantLight = Color(0xFFDBE4ED)
+val OnSurfaceVariantLight = Color(0xFF58687C)
+
+val OutlineLight = Color(0xFFB2C0CF)
 val ErrorLight = Color(0xFFDC2626)
 
 // Material 3 Mappings - Dark

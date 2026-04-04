@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.spendly.domain.finance.CategorySpend
@@ -40,8 +41,11 @@ import com.example.spendly.domain.finance.MonthlyTrendPoint
 import com.example.spendly.domain.finance.WeeklySpendPoint
 import com.example.spendly.domain.finance.convertFromBaseCurrency
 import com.example.spendly.domain.finance.formatCurrency
+import com.example.spendly.domain.finance.formatCurrencyTwoDecimal
 import com.example.spendly.ui.component.BottomContentSpacing
+import com.example.spendly.ui.component.ErrorStateCard
 import com.example.spendly.ui.component.GlassCard
+import com.example.spendly.ui.component.LoadingStateCard
 import com.example.spendly.ui.component.ScreenHorizontalPadding
 import com.example.spendly.ui.component.ScreenTopSpacing
 import com.example.spendly.ui.component.screenMutedTextColor
@@ -66,115 +70,143 @@ fun InsightsScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        // Feature: No Spend Challenge
-        item {
-            GlassCard(
-                borderColor = AuroraPurple.copy(alpha = 0.3f),
-                containerColor = AuroraSurface.copy(alpha = 0.6f)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.size(60.dp).background(AuroraPurple.copy(alpha = 0.1f), CircleShape),
-                        contentAlignment = Alignment.Center
+        when {
+            uiState.isLoading -> {
+                item {
+                    LoadingStateCard(
+                        title = "Loading insights",
+                        subtitle = "Crunching your trends, streaks, and category breakdowns."
+                    )
+                }
+            }
+
+            uiState.errorMessage != null -> {
+                item {
+                    ErrorStateCard(
+                        title = "Insights unavailable",
+                        subtitle = uiState.errorMessage ?: "We couldn't load your insights.",
+                        onAction = viewModel::retry
+                    )
+                }
+            }
+
+            else -> {
+                item {
+                    GlassCard(
+                        borderColor = AuroraPurple.copy(alpha = 0.3f),
+                        containerColor = AuroraSurface.copy(alpha = 0.6f)
                     ) {
-                        Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = AuroraPurple, modifier = Modifier.size(32.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.size(60.dp).background(AuroraPurple.copy(alpha = 0.1f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = AuroraPurple, modifier = Modifier.size(32.dp))
+                            }
+                            Column {
+                                Text("No-Spend Streak", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(
+                                    if (uiState.noSpendStreak > 0) "${uiState.noSpendStreak} days and counting!" else "Log a clean day to start your streak",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = screenMutedTextColor()
+                                )
+                            }
+                        }
                     }
-                    Column {
-                        Text("No-Spend Streak", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
+
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Rounded.Insights, contentDescription = null, tint = AuroraCyan, modifier = Modifier.size(20.dp))
+                            Text("Spending Patterns", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                        }
                         Text(
-                            if (uiState.noSpendStreak > 0) "${uiState.noSpendStreak} days and counting!" else "Log a clean day to start your streak",
-                            style = MaterialTheme.typography.bodyMedium,
+                            "Quick highlights to help you understand where your money is going.",
+                            style = MaterialTheme.typography.bodySmall,
                             color = screenMutedTextColor()
                         )
+
+                        PatternPulseRow(uiState = uiState)
                     }
                 }
-            }
-        }
 
-        // Patterns Section
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Rounded.Insights, contentDescription = null, tint = AuroraCyan, modifier = Modifier.size(20.dp))
-                    Text("Patterns & Spending", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-                }
-                
-                PatternPulseRow(uiState = uiState)
-            }
-        }
+                item {
+                    GlassCard(containerColor = AuroraSurface.copy(alpha = 0.3f), borderColor = AuroraCyan.copy(alpha = 0.15f)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(
+                                    if (uiState.weekComparison.contains("less")) Icons.Rounded.TrendingDown else Icons.Rounded.TrendingUp,
+                                    contentDescription = null,
+                                    tint = if (uiState.weekComparison.contains("less")) AuroraGreen else AuroraPink,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text("Weekly Comparison", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            }
 
-        // Feature: Weekly Comparison Pattern
-        item {
-            GlassCard(containerColor = AuroraSurface.copy(alpha = 0.3f), borderColor = AuroraCyan.copy(alpha = 0.15f)) {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(
-                            if (uiState.weekComparison.contains("less")) Icons.Rounded.TrendingDown else Icons.Rounded.TrendingUp,
-                            contentDescription = null,
-                            tint = if (uiState.weekComparison.contains("less")) AuroraGreen else AuroraPink,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text("Weekly Comparison", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                uiState.weekComparison,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                lineHeight = 24.sp
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                TrendSummaryPill(
+                                    label = "Current week",
+                                    value = formatCurrency(uiState.currentWeekSpend, uiState.currencyCode),
+                                    color = AuroraCyan,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TrendSummaryPill(
+                                    label = "Previous week",
+                                    value = formatCurrency(uiState.previousWeekSpend, uiState.currencyCode),
+                                    color = AuroraIndigo,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
                     }
-                    
-                    Text(
-                        uiState.weekComparison,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        lineHeight = 24.sp
+                }
+
+                item {
+                    Text("Monthly and Weekly Trends", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                }
+
+                item {
+                    TrendCard(
+                        selectedTrend = selectedTrend,
+                        onTrendSelected = { selectedTrend = it },
+                        monthlyPoints = uiState.monthlyTrend,
+                        weeklyPoints = uiState.weeklySpending,
+                        currencyCode = uiState.currencyCode
                     )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        TrendSummaryPill(
-                            label = "Current week",
-                            value = formatCurrency(uiState.currentWeekSpend, uiState.currencyCode),
-                            color = AuroraCyan,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TrendSummaryPill(
-                            label = "Previous week",
-                            value = formatCurrency(uiState.previousWeekSpend, uiState.currencyCode),
-                            color = AuroraIndigo,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
                 }
-            }
-        }
 
-        // Detailed Trends
-        item {
-            Text("Detailed Trends", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-        }
+                if (uiState.categoryBreakdown.isNotEmpty()) {
+                    item {
+                        GlassCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                                Text("Category Breakdown", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "See which categories take the biggest share of your spending.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = screenMutedTextColor()
+                                )
 
-        item {
-            TrendCard(
-                selectedTrend = selectedTrend,
-                onTrendSelected = { selectedTrend = it },
-                monthlyPoints = uiState.monthlyTrend,
-                weeklyPoints = uiState.weeklySpending,
-                currencyCode = uiState.currencyCode
-            )
-        }
-
-        // Requirement 4: Spending by Category
-        if (uiState.weeklySpending.isNotEmpty()) {
-            item {
-                GlassCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        Text("Category Breakdown", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        
-                        CategoryBreakdownList(
-                            categories = uiState.categoryBreakdown,
-                            currencyCode = uiState.currencyCode
-                        )
+                                CategoryBreakdownList(
+                                    categories = uiState.categoryBreakdown,
+                                    currencyCode = uiState.currencyCode
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -300,7 +332,7 @@ private fun MonthlyTrendChart(
                             maxAmount = maxAmount,
                             isCurrentMonth = index == points.lastIndex,
                             currencyCode = currencyCode,
-                            modifier = Modifier.width(72.dp)
+                            modifier = Modifier.width(92.dp)
                         )
                     }
                 }
@@ -314,6 +346,24 @@ private fun MonthlyTrendChart(
             TrendLegend("Income", AuroraGreen, Modifier.weight(1f))
             TrendLegend("Expense", AuroraIndigo, Modifier.weight(1f))
             TrendLegend("Net", AuroraCyan, Modifier.weight(1f))
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            TrendSummaryPill(
+                label = "${latest.label} income",
+                value = formatCurrency(latest.income, currencyCode),
+                color = AuroraGreen,
+                modifier = Modifier.weight(1f)
+            )
+            TrendSummaryPill(
+                label = "${latest.label} expense",
+                value = formatCurrency(latest.expense, currencyCode),
+                color = AuroraIndigo,
+                modifier = Modifier.weight(1f)
+            )
         }
 
         Row(
@@ -446,12 +496,66 @@ private fun MonthTrendColumn(
             )
         }
         Text(
-            formatCurrency(point.net, currencyCode),
+            formatCurrencyTwoDecimal(point.net, currencyCode),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = if (point.net >= 0) AuroraGreen else AuroraPink,
             textAlign = TextAlign.Center,
             maxLines = 2
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            MiniTrendValueRow(
+                label = "In",
+                value = formatCurrencyTwoDecimal(point.income, currencyCode),
+                color = AuroraGreen
+            )
+            MiniTrendValueRow(
+                label = "Out",
+                value = formatCurrencyTwoDecimal(point.expense, currencyCode),
+                color = AuroraIndigo
+            )
+        }
+    }
+}
+
+@Composable
+private fun MiniTrendValueRow(
+    label: String,
+    value: String,
+    color: Color
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(color)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = screenMutedTextColor(),
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -545,10 +649,11 @@ private fun WeeklyTrendChart(
 
 private fun weeklyAxisLabel(amountInBase: Double, currencyCode: String): String {
     val displayAmount = convertFromBaseCurrency(amountInBase, currencyCode)
-    return if (displayAmount >= 1000) {
-        "${currencyCode} ${(displayAmount / 1000).toInt()}k"
-    } else {
-        formatCurrency(amountInBase, currencyCode).substringBefore(".")
+    return when {
+        displayAmount >= 1000 -> String.format("%.1fk", displayAmount / 1000.0)
+        displayAmount >= 100 -> displayAmount.toInt().toString()
+        displayAmount > 0 -> String.format("%.0f", displayAmount)
+        else -> "0"
     }
 }
 
@@ -656,7 +761,7 @@ private fun PatternPulseRow(uiState: com.example.spendly.ui.viewmodel.InsightsUi
     ) {
         // Highest Spending Category
         PatternPulseCard(
-            title = "Highest Spend",
+            title = "Highest Category",
             value = uiState.topCategory?.name ?: "None",
             detail = uiState.topCategory?.let { formatCurrency(it.amount, uiState.currencyCode) } ?: "No entries",
             icon = Icons.Rounded.TrendingUp,
@@ -666,7 +771,7 @@ private fun PatternPulseRow(uiState: com.example.spendly.ui.viewmodel.InsightsUi
 
         // Frequent Category
         PatternPulseCard(
-            title = "Volume Leader",
+            title = "Frequent Category",
             value = uiState.frequentCategory?.name ?: "None",
             detail = uiState.frequentCategory?.let { "${it.count} transactions" } ?: "No entries",
             icon = Icons.Rounded.Repeat,
@@ -728,13 +833,3 @@ private fun PatternPulseCard(
     }
 }
 
-@Composable
-private fun StatCard(title: String, value: String, label: String, modifier: Modifier) {
-    GlassCard(modifier = modifier, containerColor = AuroraSurface.copy(alpha = 0.6f)) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.labelSmall, color = screenMutedTextColor(), fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = AuroraCyan)
-        }
-    }
-}
