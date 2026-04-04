@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.spendly.domain.finance.CategorySpend
 import com.example.spendly.domain.finance.WeeklySpendPoint
 import com.example.spendly.domain.finance.formatCurrency
 import com.example.spendly.ui.component.BottomContentSpacing
@@ -113,6 +114,13 @@ fun DashboardScreen(
 
                 item {
                     WeeklyTrendCard(points = uiState.weeklySpending)
+                }
+
+                item {
+                    ExpenseBreakdownCard(
+                        categories = uiState.categoryBreakdown,
+                        currencyCode = uiState.currencyCode
+                    )
                 }
             }
         }
@@ -285,6 +293,68 @@ private fun SavingsProgressCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = screenMutedTextColor()
             )
+        }
+    }
+}
+
+@Composable
+private fun ExpenseBreakdownCard(
+    categories: List<CategorySpend>,
+    currencyCode: String
+) {
+    GlassCard {
+        Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Expense Breakdown",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "A quick look at where this month's spending is going.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = screenMutedTextColor()
+                )
+            }
+
+            if (categories.isEmpty()) {
+                Text(
+                    "Add expense entries to unlock category breakdown insights.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = screenMutedTextColor()
+                )
+            } else {
+                categories.forEach { category ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                category.name,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                formatCurrency(category.amount, currencyCode),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { category.share },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(10.dp)
+                                .clip(CircleShape),
+                            color = Color(category.color),
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                        )
+                    }
+                }
+            }
         }
     }
 }

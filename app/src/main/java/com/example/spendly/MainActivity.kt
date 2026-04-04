@@ -20,6 +20,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.*
@@ -367,13 +369,28 @@ private fun GoalDialog(
     onDismiss: () -> Unit,
     onConfirm: (Double) -> Unit
 ) {
+    val initialDisplayAmount = remember(initialTargetAmount, currencyCode) {
+        if (initialTargetAmount > 0.0) {
+            com.example.spendly.domain.finance.convertFromBaseCurrency(
+                initialTargetAmount,
+                currencyCode
+            )
+        } else {
+            0.0
+        }
+    }
+    val quickTargets = remember(currencyCode) { listOf(1000.0, 2500.0, 5000.0, 10000.0) }
+    val goalFloor = 0.0
+    val goalCeiling = 20000.0
+    val stepAmount = 500.0
+
+    var numericGoal by remember(initialDisplayAmount) {
+        mutableStateOf(initialDisplayAmount.coerceIn(goalFloor, goalCeiling))
+    }
     var input by remember(initialTargetAmount, currencyCode) {
         mutableStateOf(
             if (initialTargetAmount > 0.0) {
-                val displayAmount = com.example.spendly.domain.finance.convertFromBaseCurrency(
-                    initialTargetAmount,
-                    currencyCode
-                )
+                val displayAmount = initialDisplayAmount
                 if (displayAmount % 1.0 == 0.0) displayAmount.toInt().toString() else "%.2f".format(displayAmount)
             } else {
                 ""
@@ -385,28 +402,114 @@ private fun GoalDialog(
         containerColor = if (isDark) AuroraSurfaceLighter else SurfaceLight,
         title = { Text("Savings Goal", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) },
         text = {
-            OutlinedTextField(
-                value = input,
-                onValueChange = { value ->
-                    if (value.isEmpty() || value.toDoubleOrNull() != null) {
-                        input = value
-                    }
-                },
-                label = { Text("Target amount ($currencyCode)") },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = if (isDark) AuroraCyan else PrimaryLight,
-                    focusedLabelColor = if (isDark) AuroraCyan else PrimaryLight
+            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "Choose a monthly target number you actually want to hit.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isDark) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    )
+                    Text(
+                        com.example.spendly.domain.finance.formatCurrency(
+                            convertToBaseCurrency(numericGoal, currencyCode),
+                            currencyCode
+                        ),
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.Black,
+                        color = if (isDark) AuroraCyan else PrimaryLight
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    GoalAdjustButton(
+                        label = "-$currencyCode ${stepAmount.toInt()}",
+                        icon = Icons.Rounded.KeyboardArrowDown,
+                        onClick = {
+                            numericGoal = (numericGoal - stepAmount).coerceAtLeast(goalFloor)
+                            input = if (numericGoal == 0.0) "" else if (numericGoal % 1.0 == 0.0) numericGoal.toInt().toString() else "%.2f".format(numericGoal)
+                        },
+                        modifier = Modifier.weight(1f),
+                        isDark = isDark
+                    )
+                    GoalAdjustButton(
+                        label = "+$currencyCode ${stepAmount.toInt()}",
+                        icon = Icons.Rounded.KeyboardArrowUp,
+                        onClick = {
+                            numericGoal = (numericGoal + stepAmount).coerceAtMost(goalCeiling)
+                            input = if (numericGoal % 1.0 == 0.0) numericGoal.toInt().toString() else "%.2f".format(numericGoal)
+                        },
+                        modifier = Modifier.weight(1f),
+                        isDark = isDark
+                    )
+                }
+
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { value ->
+                        if (value.isEmpty() || value.toDoubleOrNull() != null) {
+                            input = value
+                            numericGoal = (value.toDoubleOrNull() ?: 0.0).coerceIn(goalFloor, goalCeiling)
+                        }
+                    },
+                    label = { Text("Target amount ($currencyCode)") },
+                    supportingText = { Text("Set any number from $currencyCode 0 to $currencyCode ${goalCeiling.toInt()}") },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = if (isDark) AuroraCyan else PrimaryLight,
+                        focusedLabelColor = if (isDark) AuroraCyan else PrimaryLight
+                    )
                 )
-            )
+                LinearProgressIndicator(
+                    progress = { (numericGoal / goalCeiling).toFloat().coerceIn(0f, 1f) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(10.dp)
+                        .clip(CircleShape),
+                    color = if (isDark) AuroraPurple else TertiaryLight,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    quickTargets.forEach { preset ->
+                        val selected = kotlin.math.abs(numericGoal - preset) < 0.01
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                numericGoal = preset
+                                input = preset.toInt().toString()
+                            },
+                            label = {
+                                Text(
+                                    com.example.spendly.domain.finance.formatCurrency(
+                                        convertToBaseCurrency(preset, currencyCode),
+                                        currencyCode
+                                    )
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = if (isDark) AuroraCyan.copy(alpha = 0.18f) else PrimaryLight.copy(alpha = 0.14f),
+                                selectedLabelColor = if (isDark) AuroraCyan else PrimaryLight
+                            ),
+                            border = null
+                        )
+                    }
+                }
+            }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    input.toDoubleOrNull()
+                    (input.toDoubleOrNull() ?: numericGoal)
                         ?.let { convertToBaseCurrency(it, currencyCode) }
                         ?.let(onConfirm)
                 },
-                enabled = input.toDoubleOrNull() != null
+                enabled = (input.toDoubleOrNull() ?: numericGoal) > 0.0
             ) {
                 Text("Save Goal", color = if (isDark) AuroraCyan else PrimaryLight, fontWeight = FontWeight.Bold)
             }
@@ -417,4 +520,26 @@ private fun GoalDialog(
             }
         }
     )
+}
+
+@Composable
+private fun GoalAdjustButton(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isDark: Boolean
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = if (isDark) AuroraCyan else PrimaryLight
+        )
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+    }
 }

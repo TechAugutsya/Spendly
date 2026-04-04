@@ -6,6 +6,8 @@ import com.example.spendly.data.local.entity.GoalEntity
 import com.example.spendly.data.preferences.UserPreferencesRepository
 import com.example.spendly.data.repository.GoalRepository
 import com.example.spendly.data.repository.TransactionRepository
+import com.example.spendly.domain.finance.CategorySpend
+import com.example.spendly.domain.finance.categorySpendBreakdown
 import com.example.spendly.domain.finance.WeeklySpendPoint
 import com.example.spendly.domain.finance.currentMonthNet
 import com.example.spendly.domain.finance.weeklySpending
@@ -30,6 +32,7 @@ data class DashboardUiState(
     val goalCurrentAmount: Double = 0.0,
     val goalTargetAmount: Double = 0.0,
     val weeklySpending: List<WeeklySpendPoint> = emptyList(),
+    val categoryBreakdown: List<CategorySpend> = emptyList(),
     val currencyCode: String = "INR",
     val isLoading: Boolean = true,
     val errorMessage: String? = null
@@ -67,6 +70,7 @@ class DashboardViewModel @Inject constructor(
                         goalCurrentAmount = monthNet,
                         goalTargetAmount = activeGoal?.targetAmount ?: 0.0,
                         weeklySpending = transactions.weeklySpending(),
+                        categoryBreakdown = transactions.categorySpendBreakdown(limit = 4),
                         currencyCode = preferences.currencyCode,
                         isLoading = false
                     )
